@@ -6,75 +6,65 @@ prev: [m0c2]
 next: [m0c4]
 ---
 
-统计课上的图不是装饰，而是论证的一部分。后续每学一个概念，几乎都会配一张图，用来展示分布形状、两组差距或样本量变化带来的影响。matplotlib 画出的图不一定美观，但在本地环境中运行稳定。掌握三件事即可满足本课程的需要，画布与坐标系的分工、三种常用图的选择、中文与保存的处理。
+统计图不是装饰，而是论证的一部分。后续每学一个概念，几乎都会配图展示分布、趋势或差异。matplotlib 画出的图不一定美观，但运行稳定；本节用 0.2 的含噪正弦信号，跑通波形、散点与残差直方图。
 
-## figure 是画布，axes 是坐标系
+## 画布与坐标系
 
-`fig, ax = plt.subplots(figsize=(6.8, 3.8))` 一次返回两个对象，整张画布 `fig` 和其中一块坐标系 `ax`。`ax.hist(...)`、`ax.plot(...)`、`ax.scatter(...)` 都绘制在 `ax` 上。需要并排两张图时，写 `fig, axes = plt.subplots(1, 2, figsize=(10.4, 3.8))`，再用 `axes[0]`、`axes[1]` 分别绘制。
+`fig, ax = plt.subplots()` 返回整张画布 `fig` 和一块坐标系 `ax`；`ax.plot(...)`、`ax.scatter(...)`、`ax.hist(...)` 都画在 `ax` 上。需要并排两张图时写 `fig, axes = plt.subplots(1, 2)`，再用 `axes[0]`、`axes[1]` 分别绘制。`ax.set_title()`、`ax.set_xlabel()`、`ax.set_ylabel()` 分别设置标题与两根坐标轴，单位写在括号内。
 
-图上的文字各有对应的设置函数。`ax.set_title()` 设置标题，`ax.set_xlabel()` 设置横轴标签，`ax.set_ylabel()` 设置纵轴标签。单位写在括号内，"月收入（万元）"比"月收入"更清楚，读者不需要推测。绘图之前先确定这张图要回答什么问题，再决定图的类型与需要保留的元素。
+## 波形、散点与残差直方图
 
-## 三种图够用很久
+仍用 $y=\sin(2x)+\varepsilon$，其中 $\varepsilon$ 的标准差为 0.3。左图用 `ax.plot` 画模型曲线，用 `ax.scatter` 叠加每隔 10 个取一个的含噪观测；右图用 `ax.hist` 画残差 $y-\sin(2x)$ 的分布。三种图的分工不同，`plot` 看模型随 $x$ 的变化，`scatter` 检查单个观测偏离模型的程度，`hist` 看残差的整体分布；示例每隔 10 个点画一个散点，避免 200 个点挤在一起。标题说明对象，坐标轴写单位，读者不需要猜测。
 
-- **折线 `plot`**：横轴为时间或顺序时使用。连续 30 天的气温用折线可以清楚看出升降；改成散点则无法体现先后。
-- **直方 `hist`**：观察一个变量的分布。把 500 个身高分成 20 段，统计每段的人数，柱高就是人数。它回答大多数值集中在哪里、尾部向哪一侧延伸。
-- **散点 `scatter`**：观察两个变量之间的关系。100 个学生的身高与体重，每个点代表一个人，整体呈上升趋势，说明身高较大者体重通常也较大。
+matplotlib 默认字体不含中文字形，中文会显示为方块。示例先设置 `plt.rcParams["font.sans-serif"]` 与 `axes.unicode_minus`，再绘图。保存用 `plt.savefig("signal.png", dpi=150, bbox_inches="tight")`；实际写文件时把内存缓冲区换成目标路径，例如 `figures/signal.png`，目录不存在时先创建。末尾的 `note(...)` 先登记读图卡，0.4 节会解释其字段。
 
-图形类型选择不当会导致误读。折线连接的是顺序，若横轴为性别之类的类别，连线没有意义。一张图只回答一个问题，同时放入三个变量会让读者难以抓住重点。
+示例先用 `plt.tight_layout()` 调整子图间距，再保存；图上的中文、标题和单位要能脱离正文独立阅读。残差均值应接近 0，残差直方图不应有明显偏斜，也不应随 $x$ 呈现趋势；若出现这些结构，说明模型形式或噪声假设需要检查。
 
-## 中文与保存：两个常见问题
-
-默认字体不含中文字形，标题中的中文会显示为方块。课程内核已经设置 `plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "DejaVu Sans"]`，并把 `axes.unicode_minus` 设为 False，负号才不会显示为乱码。自己编写脚本时需要补上这两行。
-
-保存使用 `save_fig("通勤时间分布")`，图片存入 `figures/` 并打印完整路径。临时插入报告时，也可以用 `fig.savefig("out.png", dpi=150, bbox_inches="tight")`。dpi 控制清晰度，150 已经足够，300 更适合打印；`bbox_inches="tight"` 会裁掉四周白边。
-
-> 画完后缩到手机尺寸检查一次，标题仍可辨认、两根轴仍可读，这张图就可以使用。
-
-## 示例：一张图上的三处文字
-
-下面这张图是 400 个模拟考试成绩的直方图。示例用 `callout` 分别指向标题、横轴与纵轴。这三处是绘图时最容易遗漏的部分。
-
-> **本段用到**，`np.random.default_rng()` 生成随机数；`np.clip()` 限制取值范围；`ax.hist()` 画直方图；`ax.axvline()` 画均值参照线；`ax.set_title()`、`ax.set_xlabel()`、`ax.set_ylabel()` 设置标题与坐标轴；`callout()` 添加箭头注记。
+> **本段用到**，`np.random.default_rng()` 生成噪声；`np.sin()` 计算模型；`ax.plot()` 画曲线；`ax.scatter()` 画观测点；`ax.hist()` 画残差直方图；`ax.axvline()` 画零参照线；`plt.savefig()` 保存图像；`note()` 登记读图卡。
 
 ![图](../assets/figures/m0c3.png)
 
 ```python demo
 import numpy as np
 import matplotlib.pyplot as plt
-from statviz import callout, note
+from io import BytesIO
+from statviz import note
 
-# 400 个模拟成绩，限制在 40 到 100 分之间
+# 中文字体与负号显示
+plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "DejaVu Sans"]
+plt.rcParams["axes.unicode_minus"] = False
+
+# 生成与 0.2 相同的含噪正弦信号
 rng = np.random.default_rng(7)
-scores = np.clip(rng.normal(72, 9, 400), 40, 100)
+x = np.linspace(0, 4 * np.pi, 200)
+y = np.sin(2 * x) + rng.normal(0, 0.3, x.size)
+resid = y - np.sin(2 * x)
 
-# 画布与坐标系
-fig, ax = plt.subplots(figsize=(7.2, 3.8))
-ax.hist(scores, bins=18, color="#bfdbfe", edgecolor="white", linewidth=0.6)
-ax.axvline(scores.mean(), color="#d97706", ls="--", lw=1.5)
+fig, axes = plt.subplots(1, 2, figsize=(10.2, 3.6))
+ax_wave, ax_hist = axes
 
-# 标题与两根坐标轴，单位写在括号里
-ax.set_title("400 人的模拟考试成绩：中心在 72 附近")
-ax.set_xlabel("分数（分）")
-ax.set_ylabel("人数（人）")
-ymax = ax.get_ylim()[1] * 1.3
-ax.set_ylim(0, ymax)
+# 左图：模型曲线与含噪观测
+ax_wave.plot(x, np.sin(2 * x), color="#d97706", lw=1.6, label="模型 sin(2x)")
+ax_wave.scatter(x[::10], y[::10], s=14, color="#1d4ed8", alpha=0.7, label="含噪观测")
+ax_wave.set_xlabel("时间 x（任意单位）")
+ax_wave.set_ylabel("y（任意单位）")
+ax_wave.set_title("含噪正弦信号")
+ax_wave.legend(fontsize=8)
 
-# 三处注记：坐标轴用 axes fraction，直接指向轴线
-callout(ax, "① 标题：这张图在讲什么", (0.5, 0.98), "data", slot="upper right", xycoords="axes fraction")
-callout(ax, "② 横轴：分数的单位是分", (0.92, 0.0), "ref", slot="lower right", xycoords="axes fraction")
-callout(ax, "③ 纵轴：这一段有几个人", (0.0, 0.55), "warn", slot="middle left", xycoords="axes fraction")
+# 右图：残差直方图
+ax_hist.hist(resid, bins=20, color="#bfdbfe", edgecolor="white")
+ax_hist.axvline(0, color="#d97706", ls="--", lw=1.2)
+ax_hist.set_xlabel("残差 y - sin(2x)（任意单位）")
+ax_hist.set_ylabel("次数")
+ax_hist.set_title("残差分布")
 
-note(title="一眼看懂三处文字", x="分数（分）", y="人数（人）",
-     numbers={"均值": scores.mean(), "样本量": scores.size},
-     read="横轴是分数、纵轴是人数，柱子集中在 60～85，最高的一段在 70 出头，橙色虚线是均值。",
-     explain="标题说明对象与结论，两根坐标轴各带单位，读者不需要推测。")
-```
+plt.tight_layout()
+buf = BytesIO()
+plt.savefig(buf, format="png", dpi=150, bbox_inches="tight")
+print("PNG 字节数:", buf.tell())
 
-三条注记完成后，一张图的基本信息就齐全了。标题说明这张图在讲什么，横轴说明分数，纵轴说明人数。以后每画一张图，按这三个位置检查一遍。
-
-```quiz
-q: 想看清 500 个人身高的分布形状，应该用哪种图？
-options: [折线图, 直方图, 散点图, 饼图]
-answer: 直方图
-explain: 直方图把数值分成若干区间并统计每段人数，正好回答分布形状。折线适合观察随时间的变化，散点观察两个变量之间的关系。
+note(title="含噪正弦与残差", x="时间 x（任意单位）", y="y（任意单位）",
+     numbers={"残差均值": resid.mean(), "残差标准差": resid.std(ddof=1), "样本量": x.size},
+     read="左图橙色曲线是模型，蓝点是含噪观测；右图残差围绕 0 分布。",
+     explain="残差直方图用来检查噪声是否近似零均值、同方差，以及模型是否漏掉结构。")
 ```

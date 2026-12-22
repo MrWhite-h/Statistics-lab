@@ -51,6 +51,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from statviz import callout, note
 
+# 信号模型与对数后验
 rng = np.random.default_rng(2024)
 x = np.linspace(0, 4 * np.pi, 120)
 y = np.sin(1.0 * x) + rng.normal(0, 0.3, x.size)
@@ -64,6 +65,7 @@ cur, step = 1.0, 0.02
 n_steps, burn = 20000, 2000
 samples = np.empty(n_steps)
 accepted = 0
+# 一维随机游走 Metropolis
 for i in range(n_steps):
     prop = cur + rng.normal(0, step)
     if np.log(rng.random()) < logpost(prop) - logpost(cur):
@@ -71,12 +73,14 @@ for i in range(n_steps):
         accepted += 1
     samples[i] = cur
 
+# 丢弃烧入期，汇总接受率与可信区间
 post = samples[burn:]
 lo, hi = np.percentile(post, [16, 84])
 print("接受率 %.2f" % (accepted / n_steps))
 print("后验均值 %.4f，68%% 可信区间 [%.4f, %.4f]"
       % (post.mean(), lo, hi))
 
+# 左图画轨迹，右图画后验直方图
 fig, (a0, a1) = plt.subplots(1, 2, figsize=(10.6, 3.6))
 a0.plot(np.arange(n_steps), samples, color="#0f766e", lw=0.6)
 a0.set_xlabel("迭代步数")

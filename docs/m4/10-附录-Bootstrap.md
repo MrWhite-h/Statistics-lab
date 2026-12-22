@@ -50,7 +50,7 @@ $$
 
 ## 一个右偏样本
 
-30 个服务等待时间明显右偏，均值远大于中位数。用 Bootstrap 重采样 2000 次，得到均值的标准误与百分位区间，并与公式法对照。两者宽度接近，位置略有偏移：Bootstrap 保留了偏斜形状，公式法强制对称。
+30 次脉冲到达间隔明显右偏，均值远大于中位数。用 Bootstrap 重采样 2000 次，得到均值的标准误与百分位区间，并与公式法对照。两者宽度接近，位置略有偏移：Bootstrap 保留了偏斜形状，公式法强制对称。
 
 > **本段用到**，`np.random.default_rng()` 生成随机数；`rng.integers(0, n, n)` 有放回抽取下标；`data[idx].mean()` 计算重采样均值；`np.percentile()` 求百分位区间；`ax.hist()` 画直方图；`ax.axvline()` 画区间边界；`callout()` 添加箭头注记。
 
@@ -61,11 +61,13 @@ import numpy as np
 import matplotlib.pyplot as plt
 from statviz import callout, note
 
+# 30 次脉冲到达间隔（秒），呈右偏
 rng = np.random.default_rng(11)
-data = np.round(rng.exponential(20.0, 30), 1)   # 30 个右偏等待时间
+data = np.round(rng.exponential(20.0, 30), 1)
 n = data.size
-print("样本均值 %.2f 分钟，中位数 %.2f 分钟" % (data.mean(), np.median(data)))
+print("样本均值 %.2f 秒，中位数 %.2f 秒" % (data.mean(), np.median(data)))
 
+# 2000 次有放回重采样，每次算一个均值
 B = 2000
 boot_means = np.empty(B)
 for b in range(B):
@@ -76,17 +78,18 @@ se_boot = boot_means.std(ddof=1)
 lo, hi = np.percentile(boot_means, [2.5, 97.5])
 se_formula = data.std(ddof=1) / np.sqrt(n)
 lo_f, hi_f = data.mean() - 1.96 * se_formula, data.mean() + 1.96 * se_formula
-print("bootstrap 标准误 %.2f 分钟" % se_boot)
+print("bootstrap 标准误 %.2f 秒" % se_boot)
 print("95%% 百分位区间：[%.2f, %.2f]" % (lo, hi))
 print("公式法区间：[%.2f, %.2f]" % (lo_f, hi_f))
 
+# 画重采样分布与两组区间
 fig, ax = plt.subplots(figsize=(7.8, 3.9))
 ax.hist(boot_means, bins=40, color="#c7d2fe", edgecolor="white", linewidth=0.4)
 ax.axvline(lo, color="#d97706", ls=":", lw=1.8)
 ax.axvline(hi, color="#d97706", ls=":", lw=1.8)
 ax.axvline(lo_f, color="#1d4ed8", ls="--", lw=1.2)
 ax.axvline(hi_f, color="#1d4ed8", ls="--", lw=1.2)
-ax.set_xlabel("重采样的样本均值（分钟）")
+ax.set_xlabel("重采样的样本均值（秒）")
 ax.set_ylabel("出现次数")
 ax.set_ylim(0, ax.get_ylim()[1] * 1.24)
 ax.set_title("Bootstrap 重采样的均值分布")
@@ -98,7 +101,7 @@ callout(ax, "② 橙色点线 = 百分位区间", (hi, ax.get_ylim()[1] * 0.66),
 callout(ax, "③ 蓝色虚线 = 公式法区间", (lo_f, ax.get_ylim()[1] * 0.22), "warn",
         slot="lower left")
 
-note(title="Bootstrap 重采样分布", x="重采样的样本均值（分钟）", y="出现次数",
+note(title="Bootstrap 重采样分布", x="重采样的样本均值（秒）", y="出现次数",
      numbers={"bootstrap 标准误": se_boot, "区间下端": lo, "区间上端": hi},
      read="柱状分布在右侧拖出长尾，橙色点线标出中间 95%，蓝色虚线是对称的公式法区间。",
      explain="重采样保留了原始数据的偏斜形状，百分位区间因此不对称；公式法强制作对称假设，位置略有偏移。")

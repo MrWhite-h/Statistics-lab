@@ -17,7 +17,15 @@ next: [m6c8]
 
 **通用符号**，峰 $k$，峰间转移概率。
 
-**公式**（并行回火的思想）：用不同"温度"的链，高温链更自由地跨越低概率区域，再把发现的新区域传给低温链。
+**做法**，用不同"温度"的链，高温链更自由地跨越低概率区域，再把发现的新区域传给低温链。
+
+**公式**，设温度为 $\beta$ 的链目标为 $\pi_\beta(\theta)\propto L(\theta)^\beta p(\theta)$，两条链交换状态的接受概率为
+
+$$
+\alpha_{\text{swap}}=\min\left(1,\frac{\pi_{\beta_i}(\theta_j)\pi_{\beta_j}(\theta_i)}{\pi_{\beta_i}(\theta_i)\pi_{\beta_j}(\theta_j)}\right).
+$$
+
+其中 $\beta<1$ 对应较高的温度，交换后仍按 Metropolis 规则接受或拒绝。
 
 ## 参数变换
 
